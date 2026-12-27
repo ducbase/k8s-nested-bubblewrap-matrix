@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sandbox-relax-seccomp
+  namespace: sandbox-test
+  labels:
+    app: example-agent
+    variant: relax-seccomp
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: Unconfined
+    appArmorProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: sandbox-probe:local
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "/probe/probe.sh"]
+      env:
+        - name: VARIANT
+          value: relax-seccomp
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: probe
+          mountPath: /probe
+          readOnly: true
+        - name: work
+          mountPath: /work
+  volumes:
+    - name: probe
+      configMap:
+        name: sandbox-probe
+    - name: work
+      emptyDir: {}
